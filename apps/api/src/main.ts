@@ -5,8 +5,22 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { ValidationPipe } from '@nestjs/common';
+import { prisma } from '@market-decision/data';
 
 async function bootstrap() {
+  // DB 연결 확인
+  try {
+    await prisma.$connect();
+    console.log('✅ Database connected successfully');
+    
+    // 간단한 쿼리로 연결 테스트
+    const assetCount = await prisma.asset.count();
+    console.log(`📊 Current assets in database: ${assetCount}`);
+  } catch (error) {
+    console.error('❌ Failed to connect to database:', error);
+    process.exit(1);
+  }
+
   const app = await NestFactory.create(AppModule);
   
   // CORS 설정
@@ -41,6 +55,7 @@ async function bootstrap() {
     .setTitle('Market Decision API')
     .setDescription('Crypto & Stock Market Decision Support Platform API')
     .setVersion('0.2.0')
+    .addTag('users', '사용자 관리')
     .addTag('assets', '자산 관리')
     .addTag('watchlists', '관심 자산 관리')
     .addTag('dashboard', '대시보드')

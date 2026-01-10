@@ -33,4 +33,31 @@ pnpm prisma:generate
 
 # Prisma Studio 실행 (데이터베이스 GUI)
 pnpm prisma:studio
+
+# 데이터베이스 시드 실행 (초기 데이터 삽입)
+pnpm prisma:seed
 ```
+
+## 데이터베이스 시드 (Seed)
+
+프로젝트에는 샘플 데이터를 생성하는 seed 파일이 포함되어 있습니다.
+
+### 시드 실행
+
+```bash
+# 직접 실행
+pnpm prisma:seed
+
+# 또는 Prisma 명령어로 실행
+npx prisma db seed
+```
+
+### 시드 내용
+
+- **자산 (Assets)**: 주요 암호화폐(BTC, ETH, BNB, SOL, ADA) 및 주식(AAPL, GOOGL, MSFT, TSLA, NVDA)
+- **메트릭 (Metrics)**: 각 자산에 대한 최근 7일치 샘플 가격 데이터
+- **시간대별 데이터**: 암호화폐는 M15, H1, H4, 주식은 D1 시간대
+
+### 시드 파일 수정
+
+`prisma/seed.ts` 파일을 수정하여 원하는 초기 데이터를 추가할 수 있습니다.

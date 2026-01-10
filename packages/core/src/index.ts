@@ -10,5 +10,6 @@ export * from './domain/indicator';
 export * from './domain/signal';
 export * from './domain/consensus';
 export * from './domain/watchlist';
+export * from './domain/user';
 export * from './domain/data-source';
 

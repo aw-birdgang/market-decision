@@ -19,4 +19,3 @@ export class ConsensusController {
     return consensus ? ConsensusDTO.fromDomain(consensus) : null;
   }
 }
-

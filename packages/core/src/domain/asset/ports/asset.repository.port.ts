@@ -1,7 +1,7 @@
 // Asset Repository Port (Interface)
 
-import { Asset } from '../asset.entity';
-import { AssetType } from '../../../types';
+import {Asset} from '../asset.entity';
+import {AssetType} from '../../../types';
 
 export interface AssetRepository {
   findById(id: string): Promise<Asset | null>;

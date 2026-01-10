@@ -7,6 +7,7 @@ import { DashboardModule } from './features/dashboard/dashboard.module';
 import { IndicatorModule } from './features/indicator/indicator.module';
 import { SignalModule } from './features/signal/signal.module';
 import { ConsensusModule } from './features/consensus/consensus.module';
+import { UserModule } from './features/user/user.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { ConsensusModule } from './features/consensus/consensus.module';
     IndicatorModule,
     SignalModule,
     ConsensusModule,
+    UserModule,
   ],
   controllers: [],
   providers: [],

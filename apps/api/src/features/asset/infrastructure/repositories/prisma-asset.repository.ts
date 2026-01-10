@@ -41,37 +41,85 @@ export class PrismaAssetRepository implements AssetRepository {
   }
 
   async findByAssetType(assetType: any): Promise<Asset[]> {
-    const results = await prisma.asset.findMany({
-      where: { assetType },
-    });
+    try {
+      const results = await prisma.asset.findMany({
+        where: { assetType },
+        orderBy: { createdAt: 'asc' },
+      });
 
-    return results.map((result) =>
-      Asset.create({
-        id: result.id,
-        symbol: result.symbol,
-        name: result.name,
-        assetType: result.assetType as any,
-        exchange: result.exchange,
-        createdAt: result.createdAt,
-        updatedAt: result.updatedAt,
-      }),
-    );
+      if (!results || results.length === 0) {
+        console.warn(`[PrismaAssetRepository] No assets found for assetType: ${assetType}`);
+        return [];
+      }
+
+      return results.map((result) =>
+        Asset.create({
+          id: result.id,
+          symbol: result.symbol,
+          name: result.name,
+          assetType: result.assetType as any,
+          exchange: result.exchange,
+          createdAt: result.createdAt,
+          updatedAt: result.updatedAt,
+        }),
+      );
+    } catch (error) {
+      console.error(`[PrismaAssetRepository] Error fetching assets by type ${assetType}:`, error);
+      throw error;
+    }
   }
 
   async findAll(): Promise<Asset[]> {
-    const results = await prisma.asset.findMany();
+    try {
+      console.log('[PrismaAssetRepository] findAll() called');
+      console.log('[PrismaAssetRepository] DATABASE_URL:', process.env.DATABASE_URL?.replace(/:[^:@]+@/, ':****@'));
+      
+      const results = await prisma.asset.findMany({
+        orderBy: { createdAt: 'asc' },
+      });
 
-    return results.map((result) =>
-      Asset.create({
-        id: result.id,
-        symbol: result.symbol,
-        name: result.name,
-        assetType: result.assetType as any,
-        exchange: result.exchange,
-        createdAt: result.createdAt,
-        updatedAt: result.updatedAt,
-      }),
-    );
+      console.log(`[PrismaAssetRepository] Query returned ${results?.length || 0} results`);
+      
+      if (!results || results.length === 0) {
+        console.warn('[PrismaAssetRepository] No assets found in database');
+        return [];
+      }
+
+      console.log('[PrismaAssetRepository] Sample result:', JSON.stringify(results[0], null, 2));
+
+      const domainAssets = results.map((result, index) => {
+        try {
+          const asset = Asset.create({
+            id: result.id,
+            symbol: result.symbol,
+            name: result.name,
+            assetType: result.assetType as any,
+            exchange: result.exchange,
+            createdAt: result.createdAt,
+            updatedAt: result.updatedAt,
+          });
+          if (index === 0) {
+            console.log('[PrismaAssetRepository] First domain asset created:', {
+              id: asset.id,
+              symbol: asset.symbol,
+              name: asset.name,
+              assetType: asset.assetType,
+            });
+          }
+          return asset;
+        } catch (error) {
+          console.error(`[PrismaAssetRepository] Error creating domain asset for ${result.symbol}:`, error);
+          throw error;
+        }
+      });
+
+      console.log(`[PrismaAssetRepository] Successfully converted ${domainAssets.length} assets to domain models`);
+      return domainAssets;
+    } catch (error) {
+      console.error('[PrismaAssetRepository] Error fetching all assets:', error);
+      console.error('[PrismaAssetRepository] Error stack:', error instanceof Error ? error.stack : 'No stack trace');
+      throw error;
+    }
   }
 
   async create(asset: Asset): Promise<Asset> {

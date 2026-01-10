@@ -39,8 +39,12 @@ export class CacheInterceptor implements NestInterceptor {
     // 캐시에서 조회
     const cachedData = await this.cacheManager.get(cacheKey);
     if (cachedData) {
+      console.log(`[CacheInterceptor] Cache HIT for key: ${cacheKey}`);
+      console.log(`[CacheInterceptor] Cached data:`, JSON.stringify(cachedData).substring(0, 200));
       return of(cachedData);
     }
+    
+    console.log(`[CacheInterceptor] Cache MISS for key: ${cacheKey}`);
 
     // 캐시 TTL 가져오기 (기본 60초)
     const ttl = this.reflector.get<number>(CACHE_TTL_KEY, context.getHandler()) || 60;

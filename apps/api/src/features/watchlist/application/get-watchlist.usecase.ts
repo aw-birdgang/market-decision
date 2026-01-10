@@ -10,4 +10,3 @@ export class GetWatchlistUseCase {
     return this.watchlistRepository.findByUserId(userId);
   }
 }
-

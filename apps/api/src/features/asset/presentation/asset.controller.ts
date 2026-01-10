@@ -20,9 +20,13 @@ export class AssetController {
   @CacheTTL(300) // 5분 캐싱
   @CacheKeyPrefix('assets:list')
   async listAssets(@Query('assetType') assetType?: AssetType): Promise<AssetDTO[]> {
+    console.log(`[AssetController] listAssets called with assetType: ${assetType || 'none'}`);
     const query: ListAssetsQuery = assetType ? { assetType } : {};
     const assets = await this.listAssetsUseCase.execute(query);
-    return assets.map((asset) => AssetDTO.fromDomain(asset));
+    console.log(`[AssetController] Received ${assets.length} assets from use case`);
+    const dtos = assets.map((asset) => AssetDTO.fromDomain(asset));
+    console.log(`[AssetController] Converted to ${dtos.length} DTOs`);
+    return dtos;
   }
 
   @Get(':id')

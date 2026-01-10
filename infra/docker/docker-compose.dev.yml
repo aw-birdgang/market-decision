@@ -83,6 +83,23 @@ services:
     restart: unless-stopped
     stop_grace_period: 5s
 
+  prisma-studio:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+      target: base  # base 스테이지 사용 (모든 devDependencies 포함)
+    container_name: market-decision-prisma-studio-dev
+    command: sh -c "cd /app/packages/data && npx prisma studio --schema=./prisma/schema.prisma --hostname 0.0.0.0 --port 5555"
+    ports:
+      - "5555:5555"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/market_decision?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 5s
+
 volumes:
   postgres_data:
   redis_data:
