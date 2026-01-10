@@ -1,0 +1,44 @@
+name: Prisma Migrate
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/data/prisma/schema.prisma'
+
+jobs:
+  migrate:
+    name: Run Prisma Migrate
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 8.15.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Setup PostgreSQL
+        uses: ankane/setup-postgres@v1
+        with:
+          postgres-version: 15
+
+      - name: Run Prisma Migrate
+        working-directory: packages/data
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/market_decision
+        run: |
+          pnpm prisma migrate deploy
+

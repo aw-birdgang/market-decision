@@ -1,0 +1,134 @@
+@startuml Deployment Architecture
+!theme plain
+skinparam componentStyle rectangle
+skinparam linetype ortho
+
+title Deployment Architecture
+
+cloud "Internet" as Internet
+
+package "Load Balancer" {
+  [Nginx/ALB] as LB
+}
+
+package "Application Tier" {
+  [API Server 1\n(NestJS)] as API1
+  [API Server 2\n(NestJS)] as API2
+  [API Server N\n(NestJS)] as APIN
+}
+
+package "Worker Tier" {
+  [Worker 1\n(BullMQ)] as Worker1
+  [Worker 2\n(BullMQ)] as Worker2
+  [Worker N\n(BullMQ)] as WorkerN
+}
+
+package "Frontend Tier" {
+  [Web App\n(Next.js)] as Web
+  [Admin App\n(React)] as Admin
+  [CDN] as CDN
+}
+
+package "Data Tier" {
+  database "PostgreSQL\n(Primary)" as PGPrimary
+  database "PostgreSQL\n(Replica)" as PGReplica
+  database "Redis\n(Cluster)" as Redis
+}
+
+package "External Services" {
+  cloud "Binance API" as Binance
+  cloud "Upbit API" as Upbit
+  cloud "Other APIs" as OtherAPIs
+}
+
+package "Monitoring" {
+  [Log Aggregation] as Logs
+  [Metrics\n(Prometheus)] as Metrics
+  [Alerting] as Alerts
+}
+
+' Connections
+Internet --> LB
+LB --> API1
+LB --> API2
+LB --> APIN
+
+API1 --> PGPrimary : Read/Write
+API2 --> PGPrimary : Read/Write
+APIN --> PGPrimary : Read/Write
+
+API1 --> PGReplica : Read Only
+API2 --> PGReplica : Read Only
+APIN --> PGReplica : Read Only
+
+API1 --> Redis : Cache/Queue
+API2 --> Redis : Cache/Queue
+APIN --> Redis : Cache/Queue
+
+Worker1 --> Redis : Queue
+Worker2 --> Redis : Queue
+WorkerN --> Redis : Queue
+
+Worker1 --> PGPrimary : Write
+Worker2 --> PGPrimary : Write
+WorkerN --> PGPrimary : Write
+
+Worker1 --> Binance : Fetch Data
+Worker1 --> Upbit : Fetch Data
+Worker1 --> OtherAPIs : Fetch Data
+Worker2 --> Binance : Fetch Data
+Worker2 --> Upbit : Fetch Data
+WorkerN --> Binance : Fetch Data
+
+Internet --> CDN
+CDN --> Web
+CDN --> Admin
+
+API1 --> Logs : Logs
+API2 --> Logs : Logs
+Worker1 --> Logs : Logs
+Worker2 --> Logs : Logs
+
+API1 --> Metrics : Metrics
+API2 --> Metrics : Metrics
+Worker1 --> Metrics : Metrics
+Worker2 --> Metrics : Metrics
+
+Metrics --> Alerts : Alerts
+
+note right of LB
+  Responsibilities:
+  - SSL Termination
+  - Load Balancing
+  - Health Checks
+end note
+
+note right of PGPrimary
+  Write Operations:
+  - All writes go to Primary
+  - Replication to Replica
+end note
+
+note right of PGReplica
+  Read Operations:
+  - Read-only queries
+  - Reduces Primary load
+end note
+
+note right of Redis
+  Used for:
+  - BullMQ Queue Storage
+  - Cache Layer
+  - Session Storage
+  - Rate Limiting
+end note
+
+note right of Worker1
+  Horizontal Scaling:
+  - Multiple workers
+  - Shared queue (Redis)
+  - Auto-scaling based on queue depth
+end note
+
+@enduml
+

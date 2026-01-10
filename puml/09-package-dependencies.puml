@@ -1,0 +1,128 @@
+@startuml Package Dependencies
+!theme plain
+skinparam packageStyle rectangle
+skinparam componentStyle rectangle
+
+title Package Dependency Graph
+
+package "apps" {
+  [api] as API
+  [worker] as Worker
+  [web] as Web
+  [admin] as Admin
+  [mobile] as Mobile
+}
+
+package "packages" {
+  package "Domain Layer" {
+    [core] as Core
+  }
+  
+  package "Infrastructure Layer" {
+    [data] as Data
+    [sources] as Sources
+  }
+  
+  package "Business Logic Layer" {
+    [indicators] as Indicators
+    [signals] as Signals
+  }
+  
+  package "Shared Layer" {
+    [utils] as Utils
+    [ui] as UI
+    [config] as Config
+    [notify] as Notify
+  }
+}
+
+' App dependencies
+API --> Core
+API --> Data
+API --> Sources
+API --> Indicators
+API --> Signals
+API --> Utils
+API --> Config
+
+Worker --> Core
+Worker --> Data
+Worker --> Sources
+Worker --> Indicators
+Worker --> Signals
+Worker --> Utils
+Worker --> Config
+Worker --> Notify
+
+Web --> Core
+Web --> UI
+Web --> Utils
+Web --> Config
+
+Admin --> Core
+Admin --> UI
+Admin --> Utils
+Admin --> Config
+
+Mobile --> Core
+Mobile --> UI
+Mobile --> Utils
+Mobile --> Config
+
+' Package dependencies
+Data --> Core : uses types
+Sources --> Core : implements Ports
+Indicators --> Core : implements Ports
+Signals --> Core : implements Ports
+Signals --> Indicators : uses calculators
+Notify --> Utils : uses utilities
+
+' Dependency rules (no cycles allowed)
+Core ..> Core : no external deps
+Data ..> Core : only types
+Sources ..> Core : only Ports
+Indicators ..> Core : only Ports
+Signals ..> Core : only Ports
+
+note right of Core
+  Domain Layer
+  - Pure TypeScript
+  - No External Dependencies
+  - Framework Independent
+  - Contains:
+    * Entities
+    * Ports (Interfaces)
+    * Domain Services
+end note
+
+note right of Data
+  Data Layer
+  - Prisma Schema
+  - Prisma Client
+  - Migrations
+  - Uses Core Types
+end note
+
+note right of Sources
+  External Adapters
+  - Binance, Upbit, Coinglass
+  - Stock APIs
+  - Implements Core Ports
+end note
+
+note right of Indicators
+  Indicator Calculators
+  - RSI, MACD, MA, ATR
+  - Pure Functions
+  - Domain Services
+end note
+
+note right of Signals
+  Signal Engine
+  - Rule Engine
+  - Consensus Calculator
+  - Uses Indicators
+end note
+
+@enduml
+

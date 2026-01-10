@@ -1,0 +1,26 @@
+{
+  "name": "market-decision",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Market Decision Monorepo - Cryptocurrency trading signal and analysis platform",
+  "scripts": {
+    "dev": "pnpm --filter './apps/*' dev",
+    "build": "pnpm --filter './apps/*' --filter './packages/*' build",
+    "test": "pnpm --filter './apps/*' --filter './packages/*' test",
+    "lint": "pnpm --filter './apps/*' --filter './packages/*' lint",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
+    "clean": "pnpm --filter './apps/*' --filter './packages/*' clean && rm -rf node_modules",
+    "type-check": "pnpm --filter './apps/*' --filter './packages/*' type-check"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "prettier": "^3.1.1",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  },
+  "packageManager": "pnpm@8.15.0"
+}
+

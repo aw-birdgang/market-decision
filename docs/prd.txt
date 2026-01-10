@@ -1,0 +1,159 @@
+[PRD] market-decision
+Crypto & Stock Market Decision Support Platform
+Version: MVP v0.2 (Monorepo + Clean Architecture)
+
+==================================================
+0. 프로젝트/개발 조건 (추가)
+==================================================
+- 본 프로젝트는 pnpm 기반 Monorepo로 구성한다.
+  - apps/ (실행 단위: api, worker, web, mobile 등)
+  - packages/ (공용 모듈: core, data, indicators, signals, sources, ui, utils, config 등)
+- 아키텍처는 Feature-based + Clean Architecture를 적용한다.
+  - 각 feature는 Presentation / Application(UseCase) / Domain / Infrastructure 레이어를 가진다.
+  - 외부 의존성(DB, API, 메시징, 알림 등)은 Infrastructure에 위치한다.
+  - Domain은 프레임워크 독립(순수 TS)으로 유지한다.
+- 핵심 규칙
+  - UI/Controller는 UseCase만 호출한다.
+  - UseCase는 Port(Interface)를 통해 Repository/External API에 접근한다.
+  - Infrastructure는 Port 구현(Adapter)만 가진다.
+  - 공통 타입/엔티티는 packages/core에 둔다.
+
+==================================================
+1. 서비스 목적
+==================================================
+- 코인과 주식 시장의 주요 지표를 구조화하여
+  사용자가 스스로 매매 타이밍을 판단할 수 있도록 돕는 서비스
+- 자동매매, 투자 권유, 수익 보장 기능은 제공하지 않음
+- 정보 제공 및 판단 보조에 집중
+
+==================================================
+2. 지원 자산
+==================================================
+- Crypto (암호화폐)
+  - BTC, ETH 등 주요 코인
+  - 현물 및 파생 지표(펀딩비, OI 등)
+
+- Stock (주식)
+  - 국내 주식 (KOSPI / KOSDAQ)
+  - 해외 주식 (미국 중심)
+  - ETF 포함
+
+※ 자산군은 논리적으로 분리하되, 공통 구조로 관리
+  - assetType(CRYPTO|STOCK) 개념을 공통 모델에 포함(조회/화면/룰 분리 기준)
+
+==================================================
+3. 타겟 유저
+==================================================
+- 코인과 주식을 병행 투자하는 개인 투자자
+- 차트/지표는 보지만 종합 판단이 어려운 사용자
+- 감정적 매매(FOMO, 공포 매도)를 줄이고 싶은 사용자
+
+==================================================
+4. 핵심 가치
+==================================================
+- 지표를 단순 나열하지 않고 상태로 요약
+- 여러 지표의 합의/충돌 여부를 한눈에 제공
+- “지금 행동해야 하는가?”에 대한 판단 힌트 제공
+- 최종 매매 결정은 항상 사용자 책임
+
+==================================================
+5. 주요 기능 (MVP)
+==================================================
+
+[1] 자산군 대시보드
+- Crypto / Stock 탭 분리
+- 관심 자산(Watchlist) 기준 요약 카드
+
+[2] 매매 타이밍 상태 표시
+- 상태 구분:
+  - 진입 고려
+  - 관망
+  - 리스크 주의
+- 매수/매도 지시 문구 없음
+
+[3] 지표 합의도(Consensus)
+- 여러 지표가 같은 방향을 보는지 시각화
+- 합의도 점수(0~100)
+
+[4] 멀티 타임프레임
+- Crypto: 15m / 1h / 4h
+- Stock: 1d / 1w
+
+[5] 시그널 타임라인
+- 과열, 추세 변화, 리스크 신호 등 이벤트 기록
+
+==================================================
+6. 사용 지표 범위
+==================================================
+
+[Crypto]
+- Price, Volume
+- RSI, MA, MACD
+- Funding Rate, Open Interest
+- 거래소 유입/유출
+
+[Stock]
+- Price, Volume
+- RSI, MA, MACD
+- 변동성(ATR 등)
+- 시장 지수 상대 흐름
+
+==================================================
+7. 데이터 흐름
+==================================================
+1) 외부 데이터 수집
+2) 원본 데이터 저장 (raw)
+3) 정규화 지표 저장 (metrics)
+4) 계산 지표 생성 (indicators)
+5) 판단 이벤트 생성 (signals)
+6) 사용자 화면 조회
+
+==================================================
+8. 비기능 요구사항
+==================================================
+- 실시간 자동매매 기능 없음
+- 투자 권유/수익 보장 문구 금지
+- 데이터 지연/오류 시 상태 표시
+- 정보 제공 목적 고지 필수
+- 모듈/레이어 규칙 준수 (Clean Architecture)
+  - Domain은 외부 의존성 금지
+  - UseCase 테스트 가능 구조 유지
+  - Feature 단위로 확장 가능해야 함
+
+==================================================
+9. 기술 개요
+==================================================
+- Monorepo: pnpm workspace
+- Backend: NestJS + Worker 구조 (BullMQ 등 큐 기반 확장 가능)
+- DB: Prisma + PostgreSQL
+- Frontend: Web(Next.js), Mobile 확장 가능
+- 공통 데이터 모델로 Crypto/Stock 관리
+
+[권장 디렉토리 예시]
+- apps/
+  - api/        (BFF/조회 API, 인증/유저/워치리스트)
+  - worker/     (수집/계산/시그널 생성 파이프라인)
+  - web/        (대시보드 UI)
+- packages/
+  - core/       (Domain entities/types, 공통 모델: Asset, Metric, Indicator, Signal)
+  - data/       (Prisma schema/client, repository 구현 또는 공용 DTO)
+  - sources/    (외부 데이터 수집 adapters: crypto exchange, stock provider 등)
+  - indicators/ (지표 계산 엔진)
+  - signals/    (룰 엔진/합의도)
+  - ui/         (공용 UI 컴포넌트 - 선택)
+  - utils/config
+
+[Feature-based Clean Architecture 예시]
+- feature/asset/
+  - presentation/ (controller, dto, ui)
+  - application/  (usecases)
+  - domain/       (entities, services, ports)
+  - infrastructure/(repo, adapters)
+
+==================================================
+10. 한 줄 요약
+==================================================
+market-decision은
+코인과 주식을 하나의 판단 구조로 정리하여
+투자자의 타이밍 실수를 줄여주는
+의사결정 지원 플랫폼이다.

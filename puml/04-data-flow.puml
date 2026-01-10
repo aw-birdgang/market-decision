@@ -1,0 +1,71 @@
+@startuml Data Flow Pipeline
+!theme plain
+skinparam componentStyle rectangle
+skinparam linetype ortho
+
+title Data Flow Pipeline
+
+actor "External APIs" as External
+component "Data Collection" as Collection
+database "Raw Data" as Raw
+component "Normalization" as Normalize
+database "Metrics" as Metrics
+component "Indicator Calculation" as Calc
+database "Indicators" as Indicators
+component "Signal Evaluation" as SignalEval
+database "Signals" as Signals
+component "Consensus Calculation" as Consensus
+database "Consensus" as ConsensusDB
+component "API Layer" as API
+actor "User" as User
+
+External --> Collection : Fetch Data
+Collection --> Raw : Store Raw Data
+Raw --> Normalize : Transform
+Normalize --> Metrics : Store Metrics
+Metrics --> Calc : Calculate Indicators
+Calc --> Indicators : Store Indicators
+Indicators --> SignalEval : Evaluate Rules
+SignalEval --> Signals : Store Signals
+Indicators --> Consensus : Calculate Consensus
+Consensus --> ConsensusDB : Store Consensus
+ConsensusDB --> API : Query
+Signals --> API : Query
+Indicators --> API : Query
+Metrics --> API : Query
+API --> User : Display Dashboard
+
+note right of Collection
+  Worker Job:
+  DataCollectionJob
+  - Crypto: Every 1 min
+  - Stock: Every 5 min
+end note
+
+note right of Calc
+  Worker Job:
+  IndicatorCalculationJob
+  - RSI, MACD, MA
+  - Volume Analysis
+end note
+
+note right of SignalEval
+  Worker Job:
+  SignalEvaluationJob
+  - Rule Engine
+  - Signal Types:
+    * OVERHEAT
+    * TREND_CHANGE
+    * RISK_WARNING
+    * OPPORTUNITY
+end note
+
+note right of Consensus
+  Worker Job:
+  ConsensusCalculationJob
+  - Score: 0-100
+  - Indicator Agreement Analysis
+end note
+
+@enduml
+

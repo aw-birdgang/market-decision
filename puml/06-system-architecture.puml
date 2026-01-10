@@ -1,0 +1,122 @@
+@startuml System Architecture
+!theme plain
+skinparam componentStyle rectangle
+skinparam linetype ortho
+
+title System Architecture Overview
+
+package "Frontend Applications" {
+  [Web App\n(Next.js)] as Web
+  [Admin App\n(React + Vite)] as Admin
+  [Mobile App\n(React Native)] as Mobile
+}
+
+package "Backend Services" {
+  [API Server\n(NestJS)] as API
+  [Worker Service\n(BullMQ)] as Worker
+}
+
+package "Data Sources" {
+  cloud "Binance API" as Binance
+  cloud "Upbit API" as Upbit
+  cloud "Coinglass API" as Coinglass
+  cloud "Onchain Data" as Onchain
+  cloud "Stock APIs" as StockAPI
+}
+
+package "Infrastructure" {
+  database "PostgreSQL" as PostgreSQL
+  database "Redis" as Redis
+}
+
+package "Shared Packages" {
+  [core] as Core
+  [data] as Data
+  [sources] as Sources
+  [indicators] as Indicators
+  [signals] as Signals
+  [utils] as Utils
+  [ui] as UI
+}
+
+' Frontend connections
+Web --> API : HTTP/REST
+Admin --> API : HTTP/REST
+Mobile --> API : HTTP/REST
+
+' Backend connections
+API --> PostgreSQL : Prisma Client
+API --> Redis : Cache
+Worker --> PostgreSQL : Prisma Client
+Worker --> Redis : Queue
+
+' External data sources
+Worker --> Binance : Fetch Data
+Worker --> Upbit : Fetch Data
+Worker --> Coinglass : Fetch Data
+Worker --> Onchain : Fetch Data
+Worker --> StockAPI : Fetch Data
+
+' Package dependencies
+API --> Core
+API --> Data
+API --> Sources
+API --> Indicators
+API --> Signals
+API --> Utils
+
+Worker --> Core
+Worker --> Data
+Worker --> Sources
+Worker --> Indicators
+Worker --> Signals
+Worker --> Utils
+
+Web --> Core
+Web --> UI
+Web --> Utils
+
+Admin --> Core
+Admin --> UI
+Admin --> Utils
+
+Mobile --> Core
+Mobile --> UI
+Mobile --> Utils
+
+note right of API
+  Responsibilities:
+  - REST API Endpoints
+  - Authentication
+  - UseCase Orchestration
+  - DTO Transformation
+end note
+
+note right of Worker
+  Responsibilities:
+  - Data Collection Jobs
+  - Indicator Calculation
+  - Signal Evaluation
+  - Consensus Calculation
+  - Scheduled Tasks (Cron)
+end note
+
+note right of PostgreSQL
+  Stores:
+  - Assets
+  - Metrics
+  - Indicators
+  - Signals
+  - Consensus
+  - Watchlists
+end note
+
+note right of Redis
+  Used for:
+  - BullMQ Queue Storage
+  - Cache Layer
+  - Session Storage (optional)
+end note
+
+@enduml
+

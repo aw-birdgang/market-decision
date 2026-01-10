@@ -1,0 +1,32 @@
+{
+  "name": "@market-decision/data",
+  "version": "0.1.0",
+  "private": true,
+  "description": "데이터 모델/DTO/스키마 (Prisma types 등)",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "src/generated", "prisma"],
+  "scripts": {
+    "build": "test -d src/generated/client || pnpm prisma:generate && tsc && (test -d dist/data/src && cp -r dist/data/src/* dist/ && rm -rf dist/data dist/core || true) && (test -d src/generated && cp -r src/generated dist/ || true) || (test -f dist/index.js && exit 0 || exit 1)",
+    "dev": "tsc --watch",
+    "clean": "rm -rf dist && find src -name '*.js' -not -path 'src/generated/*' -delete && find src -name '*.d.ts' -not -path 'src/generated/*' -delete && find src -name '*.map' -not -path 'src/generated/*' -delete",
+    "lint": "eslint \"src/**/*.ts\"",
+    "type-check": "tsc --noEmit",
+    "prisma:generate": "prisma generate --schema=./prisma/schema.prisma",
+    "prisma:migrate": "prisma migrate dev --schema=./prisma/schema.prisma",
+    "prisma:studio": "prisma studio --schema=./prisma/schema.prisma",
+    "prisma:migrate:deploy": "prisma migrate deploy --schema=./prisma/schema.prisma"
+  },
+  "dependencies": {
+    "@market-decision/core": "workspace:*",
+    "@prisma/client": "^5.7.1"
+  },
+  "devDependencies": {
+    "prisma": "^5.7.1"
+  }
+}

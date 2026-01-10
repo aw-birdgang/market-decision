@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@market-decision/core": ["./packages/core/src"],
+      "@market-decision/core/*": ["./packages/core/src/*"],
+      "@market-decision/data": ["./packages/data/src"],
+      "@market-decision/data/*": ["./packages/data/src/*"],
+      "@market-decision/sources": ["./packages/sources/src"],
+      "@market-decision/sources/*": ["./packages/sources/src/*"],
+      "@market-decision/indicators": ["./packages/indicators/src"],
+      "@market-decision/indicators/*": ["./packages/indicators/src/*"],
+      "@market-decision/signals": ["./packages/signals/src"],
+      "@market-decision/signals/*": ["./packages/signals/src/*"],
+      "@market-decision/notify": ["./packages/notify/src"],
+      "@market-decision/notify/*": ["./packages/notify/src/*"],
+      "@market-decision/ui": ["./packages/ui/src"],
+      "@market-decision/ui/*": ["./packages/ui/src/*"],
+      "@market-decision/config": ["./packages/config/src"],
+      "@market-decision/config/*": ["./packages/config/src/*"],
+      "@market-decision/utils": ["./packages/utils/src"],
+      "@market-decision/utils/*": ["./packages/utils/src/*"]
+    }
+  }
+}
+

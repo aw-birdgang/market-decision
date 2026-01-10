@@ -1,0 +1,84 @@
+@startuml UseCase Flow
+!theme plain
+skinparam componentStyle rectangle
+skinparam linetype ortho
+
+title UseCase Flow Examples
+
+package "GetDashboardUseCase Flow" {
+  actor "User" as User1
+  component "DashboardController" as Controller1
+  component "GetDashboardUseCase" as UseCase1
+  component "WatchlistRepository\n(Port)" as WatchlistRepo
+  component "ConsensusRepository\n(Port)" as ConsensusRepo
+  component "SignalRepository\n(Port)" as SignalRepo
+  database "Database" as DB1
+}
+
+User1 --> Controller1 : GET /api/dashboard?assetType=CRYPTO
+Controller1 --> UseCase1 : execute(userId, assetType)
+UseCase1 --> WatchlistRepo : findByUserId(userId)
+WatchlistRepo --> DB1 : Query Watchlist
+DB1 --> WatchlistRepo : Return Assets
+WatchlistRepo --> UseCase1 : Assets List
+
+UseCase1 --> ConsensusRepo : findLatestByAssetIds(assetIds)
+ConsensusRepo --> DB1 : Query Consensus
+DB1 --> ConsensusRepo : Return Consensus
+ConsensusRepo --> UseCase1 : Consensus Data
+
+UseCase1 --> SignalRepo : findLatestByAssetIds(assetIds)
+SignalRepo --> DB1 : Query Signals
+DB1 --> SignalRepo : Return Signals
+SignalRepo --> UseCase1 : Signals Data
+
+UseCase1 --> UseCase1 : Calculate Status\n(SignalLevel based)
+UseCase1 --> Controller1 : DashboardDTO
+Controller1 --> User1 : JSON Response
+
+note right of UseCase1
+  Business Logic:
+  1. Get user's watchlist
+  2. Fetch latest consensus for each asset
+  3. Fetch latest signals for each asset
+  4. Calculate trading timing status
+  5. Return aggregated dashboard data
+end note
+
+package "CalculateConsensusUseCase Flow" {
+  component "ConsensusController" as Controller2
+  component "CalculateConsensusUseCase" as UseCase2
+  component "IndicatorRepository\n(Port)" as IndicatorRepo
+  component "ConsensusCalculator\n(Domain Service)" as Calculator
+  component "ConsensusRepository\n(Port)" as ConsensusRepo2
+  database "Database" as DB2
+}
+
+Controller2 --> UseCase2 : execute(assetId, timeframe)
+UseCase2 --> IndicatorRepo : findByAssetIdAndTimeframe(assetId, timeframe)
+IndicatorRepo --> DB2 : Query Indicators
+DB2 --> IndicatorRepo : Return Indicators
+IndicatorRepo --> UseCase2 : Indicators List
+
+UseCase2 --> Calculator : calculate(indicators)
+Calculator --> Calculator : Analyze Direction\n(Up/Down/Neutral)
+Calculator --> Calculator : Calculate Score\n(0-100)
+Calculator --> UseCase2 : Consensus Result
+
+UseCase2 --> ConsensusRepo2 : save(consensus)
+ConsensusRepo2 --> DB2 : Insert/Update Consensus
+DB2 --> ConsensusRepo2 : Success
+ConsensusRepo2 --> UseCase2 : Saved Consensus
+
+UseCase2 --> Controller2 : Consensus Entity
+Controller2 --> Controller2 : Convert to DTO
+
+note right of Calculator
+  Domain Service:
+  - Pure TypeScript
+  - No External Dependencies
+  - Business Logic Only
+end note
+
+@enduml
+

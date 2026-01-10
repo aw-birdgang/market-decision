@@ -1,0 +1,22 @@
+{
+  "name": "@market-decision/config",
+  "version": "0.1.0",
+  "private": true,
+  "description": "eslint/tsconfig/prettier 공유 설정",
+  "main": "./index.js",
+  "scripts": {
+    "build": "echo 'No TypeScript files to build'",
+    "dev": "echo 'No TypeScript files to watch'",
+    "clean": "echo 'No files to clean'",
+    "lint": "echo 'No TypeScript files to lint'",
+    "type-check": "echo 'No TypeScript files to type-check'"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^6.15.0",
+    "@typescript-eslint/parser": "^6.15.0",
+    "eslint": "^8.56.0",
+    "prettier": "^3.1.1"
+  }
+}
+

@@ -1,0 +1,124 @@
+@startuml Worker Job Chain
+!theme plain
+skinparam componentStyle rectangle
+skinparam linetype ortho
+
+title Worker Job Chain Processing Flow
+
+package "BullMQ Queue System" {
+  queue "data-collection-queue" as Queue1
+  queue "indicator-calculation-queue" as Queue2
+  queue "signal-evaluation-queue" as Queue3
+  queue "consensus-calculation-queue" as Queue4
+  queue "dead-letter-queue" as DLQ
+}
+
+package "Worker Jobs" {
+  component "DataCollectionJob" as Job1
+  component "IndicatorCalculationJob" as Job2
+  component "SignalEvaluationJob" as Job3
+  component "ConsensusCalculationJob" as Job4
+}
+
+package "External Sources" {
+  cloud "Binance API" as Binance
+  cloud "Upbit API" as Upbit
+  cloud "Other APIs" as OtherAPIs
+}
+
+package "Data Storage" {
+  database "PostgreSQL" as DB
+}
+
+package "Event Listeners" {
+  component "Job Event\nListeners" as Listeners
+}
+
+' Scheduling
+Job1 --> Queue1 : Scheduled\n(Crypto: 1min, Stock: 5min)
+
+' Data Collection Flow
+Queue1 --> Job1 : Process Job
+Job1 --> Binance : Fetch Data
+Job1 --> Upbit : Fetch Data
+Job1 --> OtherAPIs : Fetch Data
+Binance --> Job1 : Raw Data
+Upbit --> Job1 : Raw Data
+OtherAPIs --> Job1 : Raw Data
+Job1 --> DB : Save Metrics
+
+' Event: Job1 Completed
+Job1 --> Listeners : 'completed' event
+Listeners --> Queue2 : Trigger Next Job
+
+' Indicator Calculation Flow
+Queue2 --> Job2 : Process Job
+Job2 --> DB : Read Metrics
+DB --> Job2 : Metric Data
+Job2 --> Job2 : Calculate\nRSI, MACD, MA
+Job2 --> DB : Save Indicators
+
+' Event: Job2 Completed
+Job2 --> Listeners : 'completed' event
+Listeners --> Queue3 : Trigger Next Job
+
+' Signal Evaluation Flow
+Queue3 --> Job3 : Process Job
+Job3 --> DB : Read Indicators
+DB --> Job3 : Indicator Data
+Job3 --> Job3 : Evaluate Rules\n(Rule Engine)
+Job3 --> DB : Save Signals
+
+' Event: Job3 Completed
+Job3 --> Listeners : 'completed' event
+Listeners --> Queue4 : Trigger Next Job
+
+' Consensus Calculation Flow
+Queue4 --> Job4 : Process Job
+Job4 --> DB : Read Indicators
+DB --> Job4 : Indicator Data
+Job4 --> Job4 : Calculate Consensus\n(Score 0-100)
+Job4 --> DB : Save Consensus
+
+' Error Handling
+Job1 --> DLQ : On Failure\n(After 3 retries)
+Job2 --> DLQ : On Failure\n(After 3 retries)
+Job3 --> DLQ : On Failure\n(After 3 retries)
+Job4 --> DLQ : On Failure\n(After 3 retries)
+
+' Circuit Breaker
+component "Circuit Breaker" as CircuitBreaker
+Job1 --> CircuitBreaker : Check Status
+CircuitBreaker --> Job1 : Allow/Block
+
+note right of Job1
+  Configuration:
+  - attempts: 3
+  - backoff: exponential
+  - timeout: 30s
+  - unique: true (prevent duplicates)
+end note
+
+note right of Listeners
+  Event-Based Chain:
+  - Listens to 'completed' events
+  - Automatically triggers next job
+  - Passes job data (assetId, timeframe)
+end note
+
+note right of CircuitBreaker
+  Pattern:
+  - Monitors API failures
+  - Opens circuit after threshold
+  - Prevents cascading failures
+end note
+
+note right of DLQ
+  Dead Letter Queue:
+  - Failed jobs after retries
+  - Manual inspection required
+  - Alert notifications
+end note
+
+@enduml
+

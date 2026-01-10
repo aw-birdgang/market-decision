@@ -1,0 +1,95 @@
+@startuml Clean Architecture Layers
+!theme plain
+skinparam componentStyle rectangle
+skinparam linetype ortho
+
+title Clean Architecture Layer Structure
+
+package "Presentation Layer" {
+  component [Controller] as Controller
+  component [DTO] as DTO
+  component [UI Components] as UI
+}
+
+package "Application Layer" {
+  component [UseCase] as UseCase
+}
+
+package "Domain Layer" {
+  component [Entity] as Entity
+  component [Domain Service] as DomainService
+  interface "Port (Interface)" as Port
+}
+
+package "Infrastructure Layer" {
+  component [Repository] as Repository
+  component [Adapter] as Adapter
+  database "PostgreSQL" as DB
+  cloud "External APIs" as ExternalAPI
+}
+
+' Dependencies
+Controller --> DTO
+Controller --> UseCase
+UI --> UseCase
+
+UseCase --> Port
+UseCase --> Entity
+UseCase --> DomainService
+
+Repository ..|> Port
+Adapter ..|> Port
+Repository --> DB
+Adapter --> ExternalAPI
+
+note right of Controller
+  Location:
+  apps/api/src/features/{feature}/presentation/
+  
+  Responsibilities:
+  - HTTP Request/Response
+  - DTO Transformation
+  - Validation
+end note
+
+note right of UseCase
+  Location:
+  apps/api/src/features/{feature}/application/
+  
+  Responsibilities:
+  - Business Logic Orchestration
+  - Transaction Management
+  - Dependency Injection via Ports
+end note
+
+note right of Entity
+  Location:
+  packages/core/src/domain/{feature}/
+  
+  Rules:
+  - Pure TypeScript
+  - No External Dependencies
+  - Framework Independent
+end note
+
+note right of Port
+  Location:
+  packages/core/src/domain/{feature}/ports/
+  
+  Purpose:
+  - Define Interface Contracts
+  - Enable Dependency Inversion
+end note
+
+note right of Repository
+  Location:
+  apps/api/src/features/{feature}/infrastructure/repositories/
+  
+  Responsibilities:
+  - Implement Port Interface
+  - Data Persistence
+  - Prisma Client Usage
+end note
+
+@enduml
+

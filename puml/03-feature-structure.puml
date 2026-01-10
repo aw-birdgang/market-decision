@@ -1,0 +1,74 @@
+@startuml Feature Structure
+!theme plain
+skinparam packageStyle rectangle
+skinparam componentStyle rectangle
+
+title Feature-Based Structure Example (Asset Feature)
+
+package "apps/api/src/features/asset" {
+  package "presentation" {
+    component [AssetController] as Controller
+    component [AssetDTO] as DTO
+  }
+  
+  package "application" {
+    component [GetAssetUseCase] as GetUseCase
+    component [ListAssetsUseCase] as ListUseCase
+  }
+  
+  package "infrastructure" {
+    package "repositories" {
+      component [PrismaAssetRepository] as Repo
+    }
+  }
+}
+
+package "packages/core/src/domain/asset" {
+  component [Asset Entity] as Entity
+  interface "AssetRepository Port" as Port
+}
+
+database "PostgreSQL" as DB {
+  entity "Asset Table" as AssetTable
+}
+
+' Dependencies
+Controller --> DTO
+Controller --> GetUseCase
+Controller --> ListUseCase
+
+GetUseCase --> Port
+ListUseCase --> Port
+GetUseCase --> Entity
+ListUseCase --> Entity
+
+Repo ..|> Port
+Repo --> AssetTable
+
+note right of Controller
+  Handles HTTP requests
+  - GET /api/assets/:id
+  - GET /api/assets
+end note
+
+note right of GetUseCase
+  Business Logic:
+  1. Validate input
+  2. Call Repository via Port
+  3. Return Asset Entity
+end note
+
+note right of Repo
+  Implements AssetRepository Port
+  Uses Prisma Client
+  Located in Infrastructure Layer
+end note
+
+note right of Entity
+  Domain Model
+  Pure TypeScript
+  No Framework Dependencies
+end note
+
+@enduml
+

@@ -1,0 +1,151 @@
+@startuml Database ERD
+!theme plain
+skinparam linetype ortho
+skinparam roundcorner 10
+
+title Database Entity Relationship Diagram
+
+entity "Asset" {
+  * id : UUID <<PK>>
+  --
+  * symbol : String <<unique>>
+  * name : String
+  * assetType : AssetType
+  exchange : String?
+  * createdAt : DateTime
+  * updatedAt : DateTime
+}
+
+entity "Metric" {
+  * id : UUID <<PK>>
+  --
+  * assetId : UUID <<FK>>
+  * price : Float
+  volume : Float?
+  * timestamp : DateTime
+  * timeframe : Timeframe
+  rawData : JSON?
+}
+
+entity "Indicator" {
+  * id : UUID <<PK>>
+  --
+  * assetId : UUID <<FK>>
+  metricId : UUID? <<FK>>
+  * type : IndicatorType
+  * value : Float
+  * timeframe : Timeframe
+  * calculatedAt : DateTime
+}
+
+entity "Signal" {
+  * id : UUID <<PK>>
+  --
+  * assetId : UUID <<FK>>
+  * type : SignalType
+  * level : SignalLevel
+  * message : String
+  * indicators : JSON
+  * timestamp : DateTime
+}
+
+entity "Consensus" {
+  * id : UUID <<PK>>
+  --
+  * assetId : UUID <<FK>>
+  * score : Int (0-100)
+  * indicators : JSON
+  * timeframe : Timeframe
+  * calculatedAt : DateTime
+}
+
+entity "Watchlist" {
+  * id : UUID <<PK>>
+  --
+  * userId : String
+  * assetId : UUID <<FK>>
+  * createdAt : DateTime
+}
+
+' Relationships
+Asset ||--o{ Metric : has
+Asset ||--o{ Indicator : has
+Asset ||--o{ Signal : has
+Asset ||--o{ Consensus : has
+Asset ||--o{ Watchlist : has
+Metric ||--o{ Indicator : generates
+
+' Enums
+enum "AssetType" {
+  CRYPTO
+  STOCK
+}
+
+enum "Timeframe" {
+  M15 (Crypto: 15min)
+  H1 (Crypto: 1hour)
+  H4 (Crypto: 4hours)
+  D1 (Stock: 1day)
+  W1 (Stock: 1week)
+}
+
+enum "IndicatorType" {
+  RSI
+  MACD
+  MA
+  ATR
+  VOLUME
+  FUNDING_RATE (Crypto only)
+  OPEN_INTEREST (Crypto only)
+}
+
+enum "SignalType" {
+  OVERHEAT
+  TREND_CHANGE
+  RISK_WARNING
+  OPPORTUNITY
+}
+
+enum "SignalLevel" {
+  ENTRY_CONSIDER
+  WAIT
+  RISK_WARNING
+}
+
+note right of Asset
+  Indexes:
+  - assetType
+  - symbol
+end note
+
+note right of Metric
+  Indexes:
+  - (assetId, timestamp)
+  - (assetId, timeframe)
+end note
+
+note right of Indicator
+  Indexes:
+  - (assetId, type, timeframe)
+end note
+
+note right of Signal
+  Indexes:
+  - (assetId, timestamp)
+  - (assetId, level)
+end note
+
+note right of Consensus
+  Indexes:
+  - (assetId, timeframe)
+end note
+
+note right of Watchlist
+  Unique Constraint:
+  - (userId, assetId)
+  Index:
+  - userId
+end note
+
+@enduml
+

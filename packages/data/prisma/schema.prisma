@@ -1,0 +1,136 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider      = "prisma-client-js"
+  output        = "../src/generated/client"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Asset {
+  id          String   @id @default(uuid())
+  symbol      String   @unique
+  name        String
+  assetType   AssetType
+  exchange    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  metrics     Metric[]
+  indicators  Indicator[]
+  signals     Signal[]
+  consensus   Consensus[]
+  watchlists  Watchlist[]
+  
+  @@index([assetType])
+  @@index([symbol])
+}
+
+model Metric {
+  id          String   @id @default(uuid())
+  assetId     String
+  asset       Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  price       Float
+  volume      Float?
+  timestamp   DateTime
+  timeframe   Timeframe
+  rawData     Json?    // 원본 데이터 저장
+  
+  indicators  Indicator[]
+  
+  @@index([assetId, timestamp])
+  @@index([assetId, timeframe])
+}
+
+model Indicator {
+  id          String   @id @default(uuid())
+  assetId     String
+  asset       Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  metricId    String?
+  metric      Metric?  @relation(fields: [metricId], references: [id], onDelete: SetNull)
+  type        IndicatorType
+  value       Float
+  timeframe   Timeframe
+  calculatedAt DateTime @default(now())
+  
+  @@index([assetId, type, timeframe])
+}
+
+model Signal {
+  id          String   @id @default(uuid())
+  assetId     String
+  asset       Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  type        SignalType
+  level       SignalLevel
+  message     String
+  indicators  Json     // 관련 지표 정보
+  timestamp   DateTime @default(now())
+  
+  @@index([assetId, timestamp])
+  @@index([assetId, level])
+}
+
+model Consensus {
+  id          String   @id @default(uuid())
+  assetId     String
+  asset       Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  score       Int      // 0-100
+  indicators  Json     // 지표별 방향성
+  timeframe   Timeframe
+  calculatedAt DateTime @default(now())
+  
+  @@index([assetId, timeframe])
+}
+
+model Watchlist {
+  id          String   @id @default(uuid())
+  userId      String
+  assetId     String
+  asset       Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  
+  @@unique([userId, assetId])
+  @@index([userId])
+}
+
+enum AssetType {
+  CRYPTO
+  STOCK
+}
+
+enum Timeframe {
+  M15  // Crypto: 15분
+  H1   // Crypto: 1시간
+  H4   // Crypto: 4시간
+  D1   // Stock: 1일
+  W1   // Stock: 1주
+}
+
+enum IndicatorType {
+  RSI
+  MACD
+  MA
+  ATR
+  VOLUME
+  FUNDING_RATE  // Crypto only
+  OPEN_INTEREST // Crypto only
+}
+
+enum SignalType {
+  OVERHEAT
+  TREND_CHANGE
+  RISK_WARNING
+  OPPORTUNITY
+}
+
+enum SignalLevel {
+  ENTRY_CONSIDER  // 진입 고려
+  WAIT            // 관망
+  RISK_WARNING    // 리스크 주의
+}
+

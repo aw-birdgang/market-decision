@@ -1,0 +1,107 @@
+@startuml Monorepo Structure
+!theme plain
+skinparam packageStyle rectangle
+skinparam componentStyle rectangle
+
+title Market Decision Monorepo Structure
+
+package "market-decision" {
+  package "apps" {
+    [api] as API
+    [worker] as Worker
+    [web] as Web
+    [admin] as Admin
+    [mobile] as Mobile
+    [docs] as Docs
+  }
+
+  package "packages" {
+    [core] as Core
+    [data] as Data
+    [sources] as Sources
+    [indicators] as Indicators
+    [signals] as Signals
+    [notify] as Notify
+    [ui] as UI
+    [config] as Config
+    [utils] as Utils
+  }
+}
+
+' Apps dependencies
+API --> Core
+API --> Data
+API --> Sources
+API --> Indicators
+API --> Signals
+API --> Utils
+
+Worker --> Core
+Worker --> Data
+Worker --> Sources
+Worker --> Indicators
+Worker --> Signals
+Worker --> Utils
+
+Web --> Core
+Web --> UI
+Web --> Utils
+
+Admin --> Core
+Admin --> UI
+Admin --> Utils
+
+Mobile --> Core
+Mobile --> UI
+Mobile --> Utils
+
+' Package dependencies
+Core ..> Data : uses types
+Sources --> Core : implements Ports
+Indicators --> Core : implements Ports
+Signals --> Core : implements Ports
+Data --> Core : uses types
+
+note right of API
+  NestJS BFF/API Server
+  - REST API
+  - Feature-based Clean Architecture
+end note
+
+note right of Worker
+  Background Job Processor
+  - BullMQ Queue
+  - Data Collection
+  - Indicator Calculation
+  - Signal Evaluation
+end note
+
+note right of Web
+  User Dashboard (Next.js)
+  - SSR/SSG
+  - SEO Optimized
+end note
+
+note right of Admin
+  Admin Dashboard (React + Vite)
+  - Internal Tool
+  - Data Management
+end note
+
+note right of Core
+  Domain Layer
+  - Entities
+  - Ports (Interfaces)
+  - Domain Services
+  - Pure TypeScript
+end note
+
+note right of Data
+  Data Layer
+  - Prisma Schema
+  - Prisma Client
+  - Migrations
+end note
+
+@enduml
+
