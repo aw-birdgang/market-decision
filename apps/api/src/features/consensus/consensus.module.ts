@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConsensusController } from './presentation/consensus.controller';
 import { GetConsensusUseCase } from './application/get-consensus.usecase';
-import { PrismaConsensusRepository } from './infrastructure/repositories/prisma-consensus.repository';
+import { PrismaConsensusRepository } from '@market-decision/data';
 import { ConsensusRepository } from '@market-decision/core';
 import { CONSENSUS_REPOSITORY_TOKEN } from './consensus.tokens';
 

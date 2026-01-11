@@ -2,8 +2,7 @@ import { Module } from '@nestjs/common';
 import { DashboardController } from './presentation/dashboard.controller';
 import { GetDashboardUseCase } from './application/get-dashboard.usecase';
 import { PrismaWatchlistRepository } from '../watchlist/infrastructure/repositories/prisma-watchlist.repository';
-import { PrismaConsensusRepository } from '../consensus/infrastructure/repositories/prisma-consensus.repository';
-import { PrismaSignalRepository } from '../signal/infrastructure/repositories/prisma-signal.repository';
+import { PrismaConsensusRepository, PrismaSignalRepository } from '@market-decision/data';
 import {
   WatchlistRepository,
   ConsensusRepository,

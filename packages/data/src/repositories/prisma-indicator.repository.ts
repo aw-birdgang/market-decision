@@ -1,10 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { Indicator, IndicatorRepository } from '@market-decision/core';
-import { prisma } from '@market-decision/data';
+import { prisma } from '../prisma';
 
 @Injectable()
 export class PrismaIndicatorRepository implements IndicatorRepository {
   async findById(id: string): Promise<Indicator | null> {
+    if (!id) {
+      console.warn('[PrismaIndicatorRepository] findById called with undefined or empty id');
+      return null;
+    }
+
     const result = await prisma.indicator.findUnique({
       where: { id },
     });
@@ -23,6 +28,11 @@ export class PrismaIndicatorRepository implements IndicatorRepository {
   }
 
   async findByAssetId(assetId: string): Promise<Indicator[]> {
+    if (!assetId) {
+      console.warn('[PrismaIndicatorRepository] findByAssetId called with undefined or empty assetId');
+      return [];
+    }
+
     const results = await prisma.indicator.findMany({
       where: { assetId },
       orderBy: { calculatedAt: 'desc' },
@@ -42,6 +52,11 @@ export class PrismaIndicatorRepository implements IndicatorRepository {
   }
 
   async findByAssetIdAndType(assetId: string, type: any): Promise<Indicator[]> {
+    if (!assetId || !type) {
+      console.warn('[PrismaIndicatorRepository] findByAssetIdAndType called with undefined or empty parameters');
+      return [];
+    }
+
     const results = await prisma.indicator.findMany({
       where: {
         assetId,
@@ -64,6 +79,11 @@ export class PrismaIndicatorRepository implements IndicatorRepository {
   }
 
   async findByAssetIdAndTimeframe(assetId: string, timeframe: any): Promise<Indicator[]> {
+    if (!assetId || !timeframe) {
+      console.warn('[PrismaIndicatorRepository] findByAssetIdAndTimeframe called with undefined or empty parameters');
+      return [];
+    }
+
     const results = await prisma.indicator.findMany({
       where: {
         assetId,
@@ -90,6 +110,11 @@ export class PrismaIndicatorRepository implements IndicatorRepository {
     type: any,
     timeframe: any,
   ): Promise<Indicator[]> {
+    if (!assetId || !type || !timeframe) {
+      console.warn('[PrismaIndicatorRepository] findByAssetIdTypeAndTimeframe called with undefined or empty parameters');
+      return [];
+    }
+
     const results = await prisma.indicator.findMany({
       where: {
         assetId,
@@ -113,6 +138,11 @@ export class PrismaIndicatorRepository implements IndicatorRepository {
   }
 
   async findLatestByAssetId(assetId: string, type: any, timeframe: any): Promise<Indicator | null> {
+    if (!assetId || !type || !timeframe) {
+      console.warn('[PrismaIndicatorRepository] findLatestByAssetId called with undefined or empty parameters');
+      return null;
+    }
+
     const result = await prisma.indicator.findFirst({
       where: {
         assetId,
@@ -211,3 +241,4 @@ export class PrismaIndicatorRepository implements IndicatorRepository {
     });
   }
 }
+

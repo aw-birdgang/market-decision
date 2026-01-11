@@ -13,6 +13,10 @@ export class GetIndicatorsUseCase {
   constructor(@Inject(INDICATOR_REPOSITORY_TOKEN) private indicatorRepository: IndicatorRepository) {}
 
   async execute(query: GetIndicatorsQuery): Promise<Indicator[]> {
+    if (!query.assetId) {
+      throw new Error('Asset ID is required');
+    }
+
     if (query.indicatorType && query.timeframe) {
       return this.indicatorRepository.findByAssetIdTypeAndTimeframe(
         query.assetId,

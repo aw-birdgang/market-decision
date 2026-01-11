@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Consensus, ConsensusRepository } from '@market-decision/core';
-import { prisma } from '@market-decision/data';
+import { prisma } from '../prisma';
 
 @Injectable()
 export class PrismaConsensusRepository implements ConsensusRepository {
@@ -129,3 +129,4 @@ export class PrismaConsensusRepository implements ConsensusRepository {
     });
   }
 }
+

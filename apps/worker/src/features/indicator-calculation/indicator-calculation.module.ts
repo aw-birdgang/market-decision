@@ -1,15 +1,20 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
+import { ScheduleModule } from '@nestjs/schedule';
 import { IndicatorCalculationProcessor } from './processors/indicator-calculation.processor';
 import { CalculateIndicatorsUseCase } from './application/calculate-indicators.usecase';
-import { PrismaMetricRepository } from '../../infrastructure/repositories/prisma-metric.repository';
-import { PrismaIndicatorRepository } from '../../infrastructure/repositories/prisma-indicator.repository';
-import { MetricRepository, IndicatorRepository } from '@market-decision/core';
+import {
+  PrismaMetricRepository,
+  PrismaIndicatorRepository,
+  PrismaAssetRepository,
+} from '@market-decision/data';
+import { MetricRepository, IndicatorRepository, AssetRepository } from '@market-decision/core';
 import { RsiCalculator, MacdCalculator, MaCalculator, VolumeCalculator, AtrCalculator } from './domain/calculators';
-import { METRIC_REPOSITORY_TOKEN, INDICATOR_REPOSITORY_TOKEN } from '../../infrastructure/repositories/repository.tokens';
+import { METRIC_REPOSITORY_TOKEN, INDICATOR_REPOSITORY_TOKEN, ASSET_REPOSITORY_TOKEN } from '../../infrastructure/repositories/repository.tokens';
 
 @Module({
   imports: [
+    ScheduleModule.forRoot(),
     BullModule.registerQueue({
       name: 'indicator-calculation',
     }),
@@ -17,6 +22,10 @@ import { METRIC_REPOSITORY_TOKEN, INDICATOR_REPOSITORY_TOKEN } from '../../infra
   providers: [
     IndicatorCalculationProcessor,
     CalculateIndicatorsUseCase,
+    {
+      provide: ASSET_REPOSITORY_TOKEN,
+      useClass: PrismaAssetRepository,
+    },
     {
       provide: METRIC_REPOSITORY_TOKEN,
       useClass: PrismaMetricRepository,

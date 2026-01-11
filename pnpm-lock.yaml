@@ -223,6 +223,9 @@ importers:
       '@market-decision/core':
         specifier: workspace:*
         version: link:../core
+      '@nestjs/common':
+        specifier: ^10.2.10
+        version: 10.4.20(class-transformer@0.5.1)(class-validator@0.14.3)(reflect-metadata@0.1.14)(rxjs@7.8.2)
       '@prisma/client':
         specifier: ^5.7.1
         version: 5.22.0(prisma@5.22.0)

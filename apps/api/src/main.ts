@@ -59,16 +59,21 @@ async function bootstrap() {
     .addTag('assets', '자산 관리')
     .addTag('watchlists', '관심 자산 관리')
     .addTag('dashboard', '대시보드')
+    .addTag('metrics', '메트릭 조회')
     .addTag('indicators', '지표 조회')
     .addTag('signals', '시그널 조회')
     .addTag('consensus', '합의도 조회')
     .addBearerAuth()
     .build();
   
-  const document = SwaggerModule.createDocument(app, config);
+  const document = SwaggerModule.createDocument(app, config, {
+    extraModels: [],
+  });
   SwaggerModule.setup('api/docs', app, document, {
     swaggerOptions: {
       persistAuthorization: true,
+      tagsSorter: 'alpha',
+      operationsSorter: 'alpha',
     },
   });
 

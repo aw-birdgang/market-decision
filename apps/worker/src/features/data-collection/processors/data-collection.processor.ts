@@ -89,21 +89,37 @@ export class DataCollectionProcessor extends WorkerHost {
   }
 
   /**
-   * Crypto 데이터 수집 스케줄 (매 1분)
+   * Crypto 데이터 수집 스케줄 (매 15분)
+   * 장기투자/스윙 트레이딩 목적이므로 빈번한 수집 불필요
    */
-  @Cron(CronExpression.EVERY_MINUTE)
+  @Cron('*/15 * * * *')
   async scheduleCryptoDataCollection(): Promise<void> {
     logger.info('Scheduling crypto data collection');
-    await this.collectDataUseCase.scheduleDataCollection();
+    try {
+      await this.collectDataUseCase.scheduleCryptoDataCollection();
+      logger.info('Crypto data collection scheduled successfully');
+    } catch (error) {
+      logger.error('Failed to schedule crypto data collection', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 
   /**
-   * Stock 데이터 수집 스케줄 (매 5분)
+   * Stock 데이터 수집 스케줄 (매 15분)
+   * 장기투자/스윙 트레이딩 목적이므로 빈번한 수집 불필요
    */
-  @Cron('*/5 * * * *')
+  @Cron('*/15 * * * *')
   async scheduleStockDataCollection(): Promise<void> {
     logger.info('Scheduling stock data collection');
-    // Stock 데이터 수집은 추후 구현
+    try {
+      await this.collectDataUseCase.scheduleStockDataCollection();
+      logger.info('Stock data collection scheduled successfully');
+    } catch (error) {
+      logger.error('Failed to schedule stock data collection', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 }
 

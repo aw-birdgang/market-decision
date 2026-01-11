@@ -17,6 +17,14 @@ export class AddToWatchlistUseCase {
   ) {}
 
   async execute(command: AddToWatchlistCommand): Promise<Watchlist> {
+    // 입력 검증
+    if (!command.assetId) {
+      throw new Error('Asset ID is required');
+    }
+    if (!command.userId) {
+      throw new Error('User ID is required');
+    }
+
     // Asset 존재 확인
     const asset = await this.assetRepository.findById(command.assetId);
     if (!asset) {

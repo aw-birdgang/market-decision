@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { AssetController } from './presentation/asset.controller';
 import { GetAssetUseCase } from './application/get-asset.usecase';
 import { ListAssetsUseCase } from './application/list-assets.usecase';
-import { PrismaAssetRepository } from './infrastructure/repositories/prisma-asset.repository';
+import { PrismaAssetRepository } from '@market-decision/data';
 import { AssetRepository } from '@market-decision/core';
 import { ASSET_REPOSITORY_TOKEN } from './asset.tokens';
 

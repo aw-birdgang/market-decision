@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Metric, MetricRepository } from '@market-decision/core';
-import { prisma } from '@market-decision/data';
+import { prisma } from '../prisma';
 
 @Injectable()
 export class PrismaMetricRepository implements MetricRepository {

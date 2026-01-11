@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Signal, SignalRepository } from '@market-decision/core';
-import { prisma } from '@market-decision/data';
+import { prisma } from '../prisma';
 
 @Injectable()
 export class PrismaSignalRepository implements SignalRepository {

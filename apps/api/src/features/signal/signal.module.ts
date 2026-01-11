@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { SignalController } from './presentation/signal.controller';
 import { GetSignalsUseCase } from './application/get-signals.usecase';
 import { GetSignalTimelineUseCase } from './application/get-signal-timeline.usecase';
-import { PrismaSignalRepository } from './infrastructure/repositories/prisma-signal.repository';
+import { PrismaSignalRepository } from '@market-decision/data';
 import { SignalRepository } from '@market-decision/core';
 import { SIGNAL_REPOSITORY_TOKEN } from './signal.tokens';
 

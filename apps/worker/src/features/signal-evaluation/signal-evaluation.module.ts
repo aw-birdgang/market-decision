@@ -1,21 +1,27 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
+import { ScheduleModule } from '@nestjs/schedule';
 import { SignalEvaluationProcessor } from './processors/signal-evaluation.processor';
 import { EvaluateSignalsUseCase } from './application/evaluate-signals.usecase';
 import { CalculateConsensusUseCase } from './application/calculate-consensus.usecase';
-import { PrismaIndicatorRepository } from '../../infrastructure/repositories/prisma-indicator.repository';
-import { PrismaSignalRepository } from '../../infrastructure/repositories/prisma-signal.repository';
-import { PrismaConsensusRepository } from '../../infrastructure/repositories/prisma-consensus.repository';
+import {
+  PrismaIndicatorRepository,
+  PrismaSignalRepository,
+  PrismaConsensusRepository,
+  PrismaAssetRepository,
+} from '@market-decision/data';
 import {
   IndicatorRepository,
   SignalRepository,
   ConsensusRepository,
+  AssetRepository,
 } from '@market-decision/core';
 import { RuleEngine, ConsensusScorer } from './domain/engines';
-import { INDICATOR_REPOSITORY_TOKEN, SIGNAL_REPOSITORY_TOKEN, CONSENSUS_REPOSITORY_TOKEN } from '../../infrastructure/repositories/repository.tokens';
+import { INDICATOR_REPOSITORY_TOKEN, SIGNAL_REPOSITORY_TOKEN, CONSENSUS_REPOSITORY_TOKEN, ASSET_REPOSITORY_TOKEN } from '../../infrastructure/repositories/repository.tokens';
 
 @Module({
   imports: [
+    ScheduleModule.forRoot(),
     BullModule.registerQueue({
       name: 'signal-evaluation',
     }),
@@ -24,6 +30,10 @@ import { INDICATOR_REPOSITORY_TOKEN, SIGNAL_REPOSITORY_TOKEN, CONSENSUS_REPOSITO
     SignalEvaluationProcessor,
     EvaluateSignalsUseCase,
     CalculateConsensusUseCase,
+    {
+      provide: ASSET_REPOSITORY_TOKEN,
+      useClass: PrismaAssetRepository,
+    },
     {
       provide: INDICATOR_REPOSITORY_TOKEN,
       useClass: PrismaIndicatorRepository,

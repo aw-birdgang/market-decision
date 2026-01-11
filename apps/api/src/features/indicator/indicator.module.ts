@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
 import { IndicatorController } from './presentation/indicator.controller';
 import { GetIndicatorsUseCase } from './application/get-indicators.usecase';
-import { PrismaIndicatorRepository } from './infrastructure/repositories/prisma-indicator.repository';
+import { GetLatestIndicatorUseCase } from './application/get-latest-indicator.usecase';
+import { PrismaIndicatorRepository } from '@market-decision/data';
 import { IndicatorRepository } from '@market-decision/core';
 import { INDICATOR_REPOSITORY_TOKEN } from './indicator.tokens';
 
@@ -9,6 +10,7 @@ import { INDICATOR_REPOSITORY_TOKEN } from './indicator.tokens';
   controllers: [IndicatorController],
   providers: [
     GetIndicatorsUseCase,
+    GetLatestIndicatorUseCase,
     {
       provide: INDICATOR_REPOSITORY_TOKEN,
       useClass: PrismaIndicatorRepository,

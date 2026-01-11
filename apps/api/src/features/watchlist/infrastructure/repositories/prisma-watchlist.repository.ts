@@ -5,6 +5,11 @@ import { prisma } from '@market-decision/data';
 @Injectable()
 export class PrismaWatchlistRepository implements WatchlistRepository {
   async findById(id: string): Promise<Watchlist | null> {
+    if (!id) {
+      console.warn('[PrismaWatchlistRepository] findById called with undefined or empty id');
+      return null;
+    }
+
     const result = await prisma.watchlist.findUnique({
       where: { id },
     });
@@ -20,6 +25,11 @@ export class PrismaWatchlistRepository implements WatchlistRepository {
   }
 
   async findByUserId(userId: string): Promise<Watchlist[]> {
+    if (!userId) {
+      console.warn('[PrismaWatchlistRepository] findByUserId called with undefined or empty userId');
+      return [];
+    }
+
     const results = await prisma.watchlist.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
@@ -36,6 +46,11 @@ export class PrismaWatchlistRepository implements WatchlistRepository {
   }
 
   async findByUserIdAndAssetId(userId: string, assetId: string): Promise<Watchlist | null> {
+    if (!userId || !assetId) {
+      console.warn('[PrismaWatchlistRepository] findByUserIdAndAssetId called with undefined or empty parameters');
+      return null;
+    }
+
     const result = await prisma.watchlist.findUnique({
       where: {
         userId_assetId: {
@@ -74,12 +89,20 @@ export class PrismaWatchlistRepository implements WatchlistRepository {
   }
 
   async delete(id: string): Promise<void> {
+    if (!id) {
+      throw new Error('Watchlist ID is required for deletion');
+    }
+
     await prisma.watchlist.delete({
       where: { id },
     });
   }
 
   async deleteByUserIdAndAssetId(userId: string, assetId: string): Promise<void> {
+    if (!userId || !assetId) {
+      throw new Error('User ID and Asset ID are required for deletion');
+    }
+
     await prisma.watchlist.delete({
       where: {
         userId_assetId: {

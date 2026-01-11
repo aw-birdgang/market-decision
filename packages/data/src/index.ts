@@ -5,4 +5,5 @@ export * from './dto';
 export * from './schemas';
 export * from './prisma';
 export * from './mappers';
+export * from './repositories';
 

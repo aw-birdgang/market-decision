@@ -1,0 +1,506 @@
+[API Development Strategy]
+apps/api 프로젝트 추가 기능 개발 전략
+Version: MVP v0.2
+Date: 2024
+
+==================================================
+1. 현재 구현 상태 분석
+==================================================
+
+[구현 완료된 기능]
+✅ 자산 조회 (Asset)
+  - GET /api/assets (리스트 조회, assetType 필터링)
+  - GET /api/assets/:id (상세 조회)
+  
+✅ 관심 자산 관리 (Watchlist)
+  - GET /api/watchlists (사용자별 조회)
+  - POST /api/watchlists (추가)
+  - DELETE /api/watchlists/:id (제거)
+  
+✅ 대시보드 (Dashboard)
+  - GET /api/dashboard (userId, assetType 기준 요약)
+  
+✅ 지표 조회 (Indicator)
+  - GET /api/indicators (assetId, indicatorType, timeframe 필터링)
+  
+✅ 합의도 조회 (Consensus)
+  - GET /api/consensus (assetId, timeframe 필터링)
+  
+✅ 시그널 조회 (Signal)
+  - GET /api/signals (assetId, level, 날짜 범위 필터링)
+  - GET /api/signals/timeline/:assetId (타임라인 조회)
+  
+✅ 사용자 관리 (User)
+  - GET /api/users (리스트)
+  - GET /api/users/:id (조회)
+  - POST /api/users (생성)
+
+[기본 인프라]
+✅ Swagger 문서화 (BearerAuth 설정됨)
+✅ 캐싱 인터셉터 (CacheInterceptor)
+✅ 로깅 인터셉터
+✅ 전역 예외 처리 필터
+✅ CORS 설정
+✅ Validation Pipe
+
+==================================================
+2. PRD 요구사항 대비 부족한 기능
+==================================================
+
+[필수 기능 (MVP 완성을 위해 필요)]
+1. 인증/인가 시스템
+   - 현재: BearerAuth는 Swagger에만 설정, 실제 Guard/Strategy 없음
+   - 필요: JWT 기반 인증, Guard 구현, 사용자 인증 미들웨어
+
+2. 메트릭 조회 API
+   - 현재: Metric repository만 존재, Controller/UseCase 없음
+   - 필요: 원시 데이터 조회 API (가격, 거래량 등)
+
+3. 자산 상세 통합 조회
+   - 현재: 각 기능별로 분리된 API만 존재
+   - 필요: 한 번의 호출로 자산의 지표/합의도/시그널 통합 조회
+
+4. 사용자 프로필 관리
+   - 현재: 생성/조회만 가능
+   - 필요: 업데이트, 삭제 기능
+
+5. 타임프레임별 통합 조회
+   - 현재: 각 기능별 타임프레임 필터링만 지원
+   - 필요: 특정 타임프레임의 모든 정보를 한 번에 조회
+
+[선택 기능 (향후 확장)]
+6. 알림/구독 기능
+7. 데이터 검증 강화
+8. 헬스체크 엔드포인트
+9. 사용자 활동 로깅
+10. Rate Limiting
+
+==================================================
+3. 추가 기능 개발 전략
+==================================================
+
+[Phase 1: 핵심 보안 및 데이터 접근]
+우선순위: 높음 | 예상 작업량: 3-5일
+
+3.1 인증/인가 시스템 구현
+----------------------------------------
+목적: 사용자 인증 및 API 보안 강화
+
+구현 계획:
+1) 패키지 설치
+   - @nestjs/jwt
+   - @nestjs/passport
+   - passport
+   - passport-jwt
+   - bcrypt (비밀번호 해싱)
+
+2) Feature 구조 생성
+   apps/api/src/features/auth/
+   ├── application/
+   │   ├── login.usecase.ts
+   │   ├── register.usecase.ts
+   │   └── refresh-token.usecase.ts
+   ├── domain/
+   │   └── ports/
+   │       └── auth.repository.ts (인터페이스)
+   ├── infrastructure/
+   │   ├── strategies/
+   │   │   └── jwt.strategy.ts
+   │   ├── guards/
+   │   │   ├── jwt-auth.guard.ts
+   │   │   └── roles.guard.ts (선택)
+   │   └── repositories/
+   │       └── prisma-auth.repository.ts
+   ├── presentation/
+   │   ├── auth.controller.ts
+   │   └── auth.dto.ts
+   ├── auth.module.ts
+   └── auth.tokens.ts
+
+3) 구현 내용
+   - POST /api/auth/register (회원가입)
+   - POST /api/auth/login (로그인, JWT 발급)
+   - POST /api/auth/refresh (토큰 갱신)
+   - GET /api/auth/me (현재 사용자 정보)
+   
+4) Guard 적용
+   - @UseGuards(JwtAuthGuard) 데코레이터로 보호된 엔드포인트 지정
+   - Watchlist, Dashboard 등 사용자별 데이터는 필수 적용
+
+5) User 모델 확장 (필요시)
+   - password 필드 추가 (Prisma schema)
+   - refreshToken 필드 추가 (선택)
+
+의존성:
+- packages/core: User 도메인 엔티티 확장 필요할 수 있음
+- packages/data: User 모델 스키마 수정 필요
+
+3.2 메트릭 조회 API 구현
+----------------------------------------
+목적: 원시 데이터(가격, 거래량) 조회 기능 제공
+
+구현 계획:
+1) Feature 구조 생성
+   apps/api/src/features/metric/
+   ├── application/
+   │   ├── get-metrics.usecase.ts
+   │   └── get-latest-metric.usecase.ts
+   ├── domain/
+   │   └── ports/
+   │       └── metric.repository.ts (이미 core에 있을 수 있음)
+   ├── infrastructure/
+   │   └── repositories/
+   │       └── prisma-metric.repository.ts (이미 존재)
+   ├── presentation/
+   │   ├── metric.controller.ts
+   │   └── metric.dto.ts
+   ├── metric.module.ts
+   └── metric.tokens.ts
+
+2) 구현 내용
+   - GET /api/metrics
+     Query: assetId, timeframe, startDate?, endDate?, limit?
+     Response: MetricDTO[]
+   
+   - GET /api/metrics/:assetId/latest
+     Query: timeframe?
+     Response: MetricDTO | null
+
+3) DTO 설계
+   - MetricDTO.fromDomain() 구현
+   - price, volume, timestamp, timeframe 포함
+   - rawData는 필요시만 포함 (용량 고려)
+
+의존성:
+- packages/core: Metric 도메인 엔티티 확인 필요
+- packages/data: Prisma Metric 모델 확인
+
+[Phase 2: 사용자 경험 개선]
+우선순위: 중간 | 예상 작업량: 2-3일
+
+3.3 자산 상세 통합 조회 API
+----------------------------------------
+목적: 프론트엔드에서 한 번의 호출로 모든 정보 조회
+
+구현 계획:
+1) Feature 확장 또는 새로운 UseCase 추가
+   Option A: Asset feature에 통합 조회 UseCase 추가
+   Option B: 새로운 AssetDetail feature 생성
+   
+   권장: Option A (기존 구조 활용)
+
+2) 구현 내용
+   apps/api/src/features/asset/application/
+   └── get-asset-detail.usecase.ts
+   
+   - GET /api/assets/:id/detail
+     Query: timeframe? (기본값: 최신)
+     Response: AssetDetailDTO {
+       asset: AssetDTO,
+       metrics: MetricDTO[],
+       indicators: IndicatorDTO[],
+       consensus: ConsensusDTO | null,
+       signals: SignalDTO[],
+       timeline: SignalDTO[]
+     }
+
+3) UseCase 로직
+   - Asset 조회
+   - 지정된 timeframe의 Metric 조회
+   - 해당 Metric 기반 Indicator 조회
+   - Consensus 조회
+   - 최근 Signal 조회 (limit 적용)
+   - Signal Timeline 조회 (최근 N개)
+
+4) 성능 최적화
+   - 병렬 조회 (Promise.all 활용)
+   - 캐싱 적용 (@CacheTTL 데코레이터)
+
+의존성:
+- 기존 Repository들 재사용
+- 새로운 DTO 생성 필요
+
+3.4 사용자 프로필 관리 확장
+----------------------------------------
+목적: 사용자 정보 수정 및 삭제 기능
+
+구현 계획:
+1) UseCase 추가
+   apps/api/src/features/user/application/
+   ├── update-user.usecase.ts
+   └── delete-user.usecase.ts
+
+2) 구현 내용
+   - PATCH /api/users/:id
+     Body: { name?, email? }
+     Response: UserDTO
+   
+   - DELETE /api/users/:id
+     Response: { success: boolean }
+     주의: Watchlist도 함께 삭제 (Cascade)
+
+3) 검증
+   - 이메일 중복 체크 (업데이트 시)
+   - 자기 자신만 수정/삭제 가능 (인증 Guard 필요)
+
+의존성:
+- 인증 시스템 (Phase 1) 완료 후 구현 권장
+
+3.5 타임프레임별 통합 조회 API
+----------------------------------------
+목적: 특정 타임프레임의 모든 정보를 한 번에 조회
+
+구현 계획:
+1) Feature: Dashboard 확장 또는 새로운 Timeframe feature
+   권장: Dashboard feature 확장
+
+2) 구현 내용
+   apps/api/src/features/dashboard/application/
+   └── get-timeframe-summary.usecase.ts
+   
+   - GET /api/dashboard/timeframe-summary
+     Query: assetId, timeframe
+     Response: TimeframeSummaryDTO {
+       asset: AssetDTO,
+       metric: MetricDTO | null,
+       indicators: IndicatorDTO[],
+       consensus: ConsensusDTO | null,
+       signals: SignalDTO[]
+     }
+
+3) UseCase 로직
+   - Asset 조회
+   - 지정된 timeframe의 최신 Metric 조회
+   - 해당 Metric의 Indicator들 조회
+   - Consensus 조회
+   - 해당 기간의 Signal 조회
+
+의존성:
+- 기존 Repository들 재사용
+
+[Phase 3: 운영 및 확장성]
+우선순위: 낮음 | 예상 작업량: 1-2일
+
+3.6 헬스체크 엔드포인트
+----------------------------------------
+목적: 서비스 상태 모니터링
+
+구현 계획:
+1) Common feature 또는 별도 Health feature
+   apps/api/src/common/health/
+   └── health.controller.ts
+
+2) 구현 내용
+   - GET /api/health
+     Response: {
+       status: 'ok' | 'error',
+       timestamp: string,
+       database: 'connected' | 'disconnected',
+       uptime: number
+     }
+   
+   - GET /api/health/detailed (선택)
+     추가 정보: 메모리 사용량, 캐시 상태 등
+
+의존성:
+- Prisma 연결 상태 확인
+
+3.7 데이터 검증 강화
+----------------------------------------
+목적: 입력 데이터 검증 및 에러 처리 개선
+
+구현 계획:
+1) DTO에 class-validator 데코레이터 추가
+   예시:
+   - @IsEnum(AssetType)
+   - @IsOptional()
+   - @IsDateString()
+   - @IsInt()
+   - @Min(0)
+   - @Max(100)
+
+2) 커스텀 Validation Pipe
+   - 이미 전역 ValidationPipe 설정됨
+   - DTO별 검증 규칙 추가
+
+3) 에러 메시지 개선
+   - HttpExceptionFilter에서 한국어 메시지 제공 (선택)
+
+의존성:
+- class-validator, class-transformer (이미 설치되어 있을 가능성)
+
+==================================================
+4. 구현 순서 및 우선순위
+==================================================
+
+[즉시 구현 필요 (MVP 완성)]
+1. 인증/인가 시스템 (Phase 1.1)
+   - 이유: 사용자별 데이터 접근 보안 필수
+   - 예상 기간: 3-4일
+   - 의존성: User 모델 확장 필요
+
+2. 메트릭 조회 API (Phase 1.2)
+   - 이유: 원시 데이터 조회는 기본 기능
+   - 예상 기간: 1-2일
+   - 의존성: 낮음
+
+[단기 구현 (사용자 경험 개선)]
+3. 자산 상세 통합 조회 (Phase 2.1)
+   - 이유: 프론트엔드 효율성 향상
+   - 예상 기간: 1-2일
+   - 의존성: 기존 기능 활용
+
+4. 사용자 프로필 관리 확장 (Phase 2.2)
+   - 이유: 기본 CRUD 완성
+   - 예상 기간: 1일
+   - 의존성: 인증 시스템 필요
+
+5. 타임프레임별 통합 조회 (Phase 2.3)
+   - 이유: 대시보드 기능 강화
+   - 예상 기간: 1일
+   - 의존성: 낮음
+
+[장기 구현 (운영 개선)]
+6. 헬스체크 엔드포인트 (Phase 3.1)
+   - 예상 기간: 0.5일
+   
+7. 데이터 검증 강화 (Phase 3.2)
+   - 예상 기간: 1일
+
+==================================================
+5. 기술적 고려사항
+==================================================
+
+[아키텍처 준수]
+- Clean Architecture 원칙 유지
+  - UseCase는 Port(Interface)만 의존
+  - Infrastructure는 Port 구현만 담당
+  - Domain은 프레임워크 독립 유지
+
+- Feature-based 구조 유지
+  - 각 기능은 독립적인 모듈
+  - Presentation / Application / Domain / Infrastructure 레이어 분리
+
+[성능 최적화]
+- 캐싱 전략
+  - 자주 조회되는 데이터: @CacheTTL 적용
+  - Asset 리스트: 5분 캐싱 (현재 구현됨)
+  - Consensus, Indicator: 1-2분 캐싱 권장
+  
+- 쿼리 최적화
+  - N+1 문제 방지 (Prisma include 활용)
+  - 병렬 조회 (Promise.all)
+  - 페이지네이션 (limit, offset)
+
+[보안]
+- JWT 토큰 관리
+  - Access Token: 짧은 만료 시간 (15분-1시간)
+  - Refresh Token: 긴 만료 시간 (7-30일)
+  - 토큰 저장: HttpOnly Cookie 권장 (XSS 방지)
+
+- 입력 검증
+  - 모든 사용자 입력 검증
+  - SQL Injection 방지 (Prisma 사용으로 자동 방지)
+  - XSS 방지 (입력 데이터 sanitization)
+
+[에러 처리]
+- 일관된 에러 응답 형식
+  - HttpExceptionFilter 활용
+  - 에러 코드 체계 정의
+  
+- 로깅
+  - LoggingInterceptor 활용
+  - 민감 정보 제외
+
+==================================================
+6. 테스트 전략
+==================================================
+
+[단위 테스트]
+- UseCase 테스트
+  - Mock Repository 사용
+  - 엣지 케이스 포함
+  
+- Repository 테스트
+  - Prisma Mock 또는 테스트 DB 사용
+
+[통합 테스트]
+- Controller 테스트
+  - E2E 테스트 (선택)
+  - API 엔드포인트 검증
+
+[테스트 우선순위]
+1. 인증 UseCase (보안 중요)
+2. 데이터 조회 UseCase (핵심 기능)
+3. 데이터 수정 UseCase (무결성 중요)
+
+==================================================
+7. 문서화
+==================================================
+
+[Swagger 문서]
+- 모든 엔드포인트 문서화
+- Request/Response 예시 추가
+- 인증 방법 설명
+
+[API 문서]
+- 엔드포인트 목록 및 사용법
+- 에러 코드 정의
+- 인증 가이드
+
+==================================================
+8. 마이그레이션 체크리스트
+==================================================
+
+[인증 시스템 추가 시]
+□ User 모델에 password, refreshToken 필드 추가
+□ Prisma migration 실행
+□ 기존 사용자 데이터 마이그레이션 (필요시)
+□ 인증 Guard 적용할 엔드포인트 식별
+□ 테스트 계정 생성
+
+[메트릭 API 추가 시]
+□ Metric 모듈 등록 (app.module.ts)
+□ Swagger 태그 추가
+□ 캐싱 전략 결정
+
+[통합 조회 API 추가 시]
+□ 성능 테스트 (대량 데이터)
+□ 캐싱 적용 여부 결정
+□ 페이지네이션 필요성 검토
+
+==================================================
+9. 예상 작업량 요약
+==================================================
+
+[Phase 1: 핵심 보안 및 데이터 접근]
+- 인증/인가: 3-4일
+- 메트릭 API: 1-2일
+총: 4-6일
+
+[Phase 2: 사용자 경험 개선]
+- 자산 상세 통합 조회: 1-2일
+- 사용자 프로필 확장: 1일
+- 타임프레임 통합 조회: 1일
+총: 3-4일
+
+[Phase 3: 운영 및 확장성]
+- 헬스체크: 0.5일
+- 검증 강화: 1일
+총: 1.5일
+
+[전체 예상 기간]
+MVP 완성: 4-6일
+전체 기능: 8-11일
+
+==================================================
+10. 참고사항
+==================================================
+
+- 모든 기능은 Clean Architecture 원칙 준수 필수
+- 기존 코드 스타일 및 패턴 유지
+- packages/core의 도메인 모델 활용
+- packages/data의 Prisma 클라이언트 활용
+- 테스트 코드 작성 권장 (특히 UseCase)
+- Swagger 문서 업데이트 필수
+
